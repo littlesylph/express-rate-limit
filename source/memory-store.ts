@@ -99,7 +99,7 @@ export class MemoryStore implements Store {
 	 *
 	 * @public
 	 */
-	async increment(key: string): Promise<ClientRateLimitInfo> {
+	async increment(key: string, cost?: number): Promise<ClientRateLimitInfo> {
 		const client = this.getClient(key)
 
 		const now = Date.now()
@@ -107,7 +107,7 @@ export class MemoryStore implements Store {
 			this.resetClient(client, now)
 		}
 
-		client.totalHits++
+		client.totalHits += cost ?? 1
 		return client
 	}
 

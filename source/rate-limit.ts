@@ -106,6 +106,7 @@ const promisifyStore = (passedStore: LegacyStore | Store): Store => {
 type Configuration = {
 	windowMs: number
 	limit: number | ValueDeterminingMiddleware<number>
+	cost: number | ValueDeterminingMiddleware<number>
 	message: any | ValueDeterminingMiddleware<any>
 	statusCode: number
 	legacyHeaders: boolean
@@ -196,6 +197,7 @@ const parseOptions = (passedOptions: Partial<Options>): Configuration => {
 	const config: Configuration = {
 		windowMs: 60 * 1000,
 		limit: passedOptions.max ?? 5, // `max` is deprecated, but support it anyways.
+		cost: 1,
 		message: 'Too many requests, please try again later.',
 		statusCode: 429,
 		legacyHeaders: passedOptions.headers ?? true,
@@ -364,11 +366,18 @@ const rateLimit = (
 			// Get a unique key for the client
 			const key = await config.keyGenerator(request, response)
 
-			// Increment the client's hit counter by one.
+			// Determine the cost of this request.
+			const retrieveCost =
+				typeof config.cost === 'function'
+					? config.cost(request, response)
+					: config.cost
+			const cost = await retrieveCost
+
+			// Increment the client's hit counter by the cost.
 			let totalHits = 0
 			let resetTime
 			try {
-				const incrementResult = await config.store.increment(key)
+				const incrementResult = await config.store.increment(key, cost)
 				totalHits = incrementResult.totalHits
 				resetTime = incrementResult.resetTime
 			} catch (error) {

@@ -321,6 +321,7 @@ const validations = {
 		const optionsMap: KeysEnum<Options> = {
 			windowMs: true,
 			limit: true,
+			cost: true,
 			message: true,
 			statusCode: true,
 			legacyHeaders: true,

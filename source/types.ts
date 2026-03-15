@@ -166,10 +166,11 @@ export type Store = {
 	 * Method to increment a client's hit counter.
 	 *
 	 * @param key {string} - The identifier for a client.
+	 * @param cost {number} - The cost of the request (defaults to 1 if not provided).
 	 *
 	 * @returns {IncrementResponse | undefined} - The number of hits and reset time for that client.
 	 */
-	increment: (key: string) => Promise<IncrementResponse> | IncrementResponse
+	increment: (key: string, cost?: number) => Promise<IncrementResponse> | IncrementResponse
 
 	/**
 	 * Method to decrement a client's hit counter.
@@ -246,6 +247,17 @@ export type Options = {
 	 * Defaults to `5`.
 	 */
 	limit: number | ValueDeterminingMiddleware<number>
+
+	/**
+	 * The cost of each request towards the rate limit.
+	 *
+	 * Can be a fixed number or a function that determines the cost based on the
+	 * request. This allows different endpoints or request types to consume more
+	 * or fewer units of the rate limit quota.
+	 *
+	 * Defaults to `1`.
+	 */
+	cost: number | ValueDeterminingMiddleware<number>
 
 	/**
 	 * The response body to send back when a client is rate limited.

@@ -969,4 +969,88 @@ describe('middleware test', () => {
 			expect.any(Error),
 		)
 	})
+
+	describe('cost option', () => {
+		it('should consume multiple units per request when cost is a number', async () => {
+			const app = createServer(
+				rateLimit({
+					limit: 10,
+					cost: 3,
+					validate: false,
+				}),
+			)
+
+			// First request: 3/10 used
+			await request(app).get('/').expect(200)
+			// Second request: 6/10 used
+			await request(app).get('/').expect(200)
+			// Third request: 9/10 used
+			await request(app).get('/').expect(200)
+			// Fourth request: 12/10 used -> rate limited
+			await request(app).get('/').expect(429)
+		})
+
+		it('should support cost as a function', async () => {
+			const app = createServer(
+				rateLimit({
+					limit: 5,
+					cost: (req: Request, _res: Response) =>
+						req.headers['x-cost'] ? Number(req.headers['x-cost']) : 1,
+					validate: false,
+				}),
+			)
+
+			// Request with cost 1: 1/5 used
+			await request(app).get('/').set('x-cost', '1').expect(200)
+			// Request with cost 3: 4/5 used
+			await request(app).get('/').set('x-cost', '3').expect(200)
+			// Request with cost 2: 6/5 used -> rate limited
+			await request(app).get('/').set('x-cost', '2').expect(429)
+		})
+
+		it('should support async cost function', async () => {
+			const app = createServer(
+				rateLimit({
+					limit: 4,
+					cost: async (_req: Request, _res: Response) => 2,
+					validate: false,
+				}),
+			)
+
+			// First request: 2/4 used
+			await request(app).get('/').expect(200)
+			// Second request: 4/4 used
+			await request(app).get('/').expect(200)
+			// Third request: 6/4 used -> rate limited
+			await request(app).get('/').expect(429)
+		})
+
+		it('should default cost to 1', async () => {
+			const app = createServer(
+				rateLimit({
+					limit: 2,
+					validate: false,
+				}),
+			)
+
+			await request(app).get('/').expect(200)
+			await request(app).get('/').expect(200)
+			await request(app).get('/').expect(429)
+		})
+
+		it('should allow cost of 0 to not count the request', async () => {
+			const app = createServer(
+				rateLimit({
+					limit: 1,
+					cost: 0,
+					validate: false,
+				}),
+			)
+
+			// These should all pass since cost is 0
+			await request(app).get('/').expect(200)
+			await request(app).get('/').expect(200)
+			await request(app).get('/').expect(200)
+		})
+	})
 })
